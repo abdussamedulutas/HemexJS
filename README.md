@@ -145,17 +145,19 @@ Functions receive the `Hemex` object as their argument.
 | --- | --- |
 | `attempt(fn)` | Run `fn`; if it returns `false` or throws, go back and return `false` |
 | `oneOf(...fns)` | Result of the first one that succeeds, or `false` |
+| `sequence(...fns)` | Run all in order: array of their results, or go back and return `false` |
+| `between(open, fn, close)` | Result of `fn` between the two texts, or `false`. Unlike `readBetween`, a `close` inside a string does not end it if `fn` reads the string. White space is not skipped for you |
 | `many(fn)` | Array of results while `fn` succeeds and moves |
 | `separatedBy(item, separator)` | Array of items; a trailing separator is not read |
 | `tokenize(rules)` | Array of `{ type, value, line, column }` from the cursor to the end. Rules `{ type, match, skip? }` are tried in order; `match` is a string, a RegExp or a function. Throws if none matches |
 
-`attempt`, `oneOf`, `many`, `separatedBy` and `tokenize` treat **every** thrown error as a failed match, including mistakes in your own code, unless `commit()` was called.
+`attempt`, `oneOf`, `sequence`, `between`, `many`, `separatedBy` and `tokenize` treat **every** thrown error as a failed match, including mistakes in your own code, unless `commit()` was called.
 
 ### Errors
 
 | Method | Description |
 | --- | --- |
-| `commit()` | No going back: if the current `attempt` (or `oneOf`, `many`, `separatedBy`, `tokenize` rule, `give`) fails from here on, the error is thrown through all of them, with `fatal: true` |
+| `commit()` | No going back: if the current `attempt` (or `oneOf`, `sequence`, `between`, `many`, `separatedBy`, `tokenize` rule, `give`) fails from here on, the error is thrown through all of them, with `fatal: true` |
 | `error(message)` | An `Error` with `line`, `column`, `offset`, and the line with a `^` under the cursor in its message |
 | `throw(message)` | Throw `error(message)` |
 

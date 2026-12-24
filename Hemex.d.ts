@@ -63,6 +63,8 @@ declare class Hemex {
 
     attempt<T>(func: (hmx: this) => T): T | false;
     commit(): void;
+    sequence<T extends unknown[]>(...funcs: { [K in keyof T]: (hmx: this) => T[K] }): T | false;
+    between<T>(open: string, func: (hmx: this) => T, close: string): T | false;
     oneOf<F extends Array<(hmx: this) => unknown>>(...funcs: F): ReturnType<F[number]> | false;
     many<T>(func: (hmx: this) => T): Array<Exclude<T, false>>;
     separatedBy<T>(item: (hmx: this) => T, separator: (hmx: this) => unknown): Array<Exclude<T, false>>;

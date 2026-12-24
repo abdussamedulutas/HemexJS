@@ -31,7 +31,7 @@
 
 - `readWhile` (the documented `readWhileFunc` never existed; `of` stays as an alias).
 - `peek`, `lookAhead`, `expect`, `skipWhiteSpace`, `readUntil`, `readBetween`, `readString`, `readIdentifier`, `readRegex`, `getLocation`.
-- `attempt`, `oneOf`, `many`, `separatedBy`, `tokenize`.
+- `attempt`, `oneOf`, `sequence`, `between`, `many`, `separatedBy`, `tokenize`.
 - `commit()` and `error()` for error messages that point at the real problem.
 - `import` support and TypeScript definitions (`Hemex.d.ts`).
 

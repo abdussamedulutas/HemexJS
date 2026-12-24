@@ -455,6 +455,37 @@ class Hemex {
         if (frame) frame.committed = true;
     }
 
+    /**
+     * Runs the functions one after another. Returns their results, or false
+     * and goes back when one of them fails.
+     */
+    sequence(...funcs) {
+        return this.attempt(() => {
+            const results = [];
+            for (const func of funcs) {
+                const result = func.call(this, this);
+                if (result === false) return false;
+                results.push(result);
+            }
+            return results;
+        });
+    }
+
+    /**
+     * The result of func between the texts open and close, or false. Unlike
+     * readBetween(), the content is read by func, so a close inside a string
+     * does not end it.
+     */
+    between(open, func, close) {
+        return this.attempt(() => {
+            if (!this.include(open, true)) return false;
+            const result = func.call(this, this);
+            // expect() so that after commit() the error names what is missing.
+            if (result !== false) this.expect(close);
+            return result;
+        });
+    }
+
     /** The result of the first function that succeeds, or false. */
     oneOf(...funcs) {
         for (const func of funcs) {
