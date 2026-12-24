@@ -1,17 +1,37 @@
 {
   "name": "@saqut/hemex",
-  "version": "0.8.0",
-  "description": "Hemex Ultrafast Javascript Lexer and Parser ",
+  "version": "1.0.0",
+  "description": "A small text reading and lexing library for JavaScript",
   "main": "Hemex.js",
+  "types": "Hemex.d.ts",
+  "exports": {
+    ".": {
+      "types": "./Hemex.d.ts",
+      "default": "./Hemex.js"
+    },
+    "./Hemex.js": "./Hemex.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "Hemex.js",
+    "Hemex.d.ts",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/abdussamedulutas/HemexJS.git"
   },
   "keywords": [
     "Hemex",
-    "javascriprt",
+    "javascript",
     "lexer",
-    "parser"
+    "tokenizer"
   ],
   "author": "Abdussamed ULUTAŞ <zences-software@hotmail.com>",
   "license": "MIT",

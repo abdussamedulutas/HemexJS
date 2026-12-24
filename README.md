@@ -1,389 +1,181 @@
-# HemexJS Javascript Lexing Library
+# HemexJS
 
-Low-Level String inspecting, lexing, parsing library
+A small text reading and lexing library. One file, no dependencies.
 
-This library is written to do text mining, formatting, format manipulation and conversion.
-
-# Methods
-## new Hemex() `contructor` 
-```javascript
-let hmx = new Hemex();
-Hemex.EOL   // Array<Number> End of line (CRLF)
-Hemex.WhiteSpace   // Array<Number> (space, tab, esc vs.)
-hmx.offset // Root position layer offset
-hmx.length // Current text length
-hmx.text // Current text context
-```
-## .setText(text)
-- `text` : String - All Methods will process of this given data
-- Reset all previusly settings and positions
-- No return data
-
-```javascript
-let hmx = new Hemex();
-hmx.setText(`[Number:name(a)_value(83)]`);
+```sh
+npm install @saqut/hemex
 ```
 
-## .getText()
-- Returns the processing text
-```javascript
-let hmx = new Hemex();
-hmx.setText(`Abc`);
-hmx.getText();  // return the 'Abc'
+Both `require('@saqut/hemex')` and `import Hemex from '@saqut/hemex'` work. Type definitions are included.
+
+The idea: save the cursor with `beginPosition()`, try something, then keep it with `acceptPosition()` or go back with `rejectPosition()`.
+
+## Examples
+
+### A CSV line
+
+```js
+const assert = require('node:assert');
+const Hemex = require('@saqut/hemex');
+
+const hmx = new Hemex();
+hmx.setText('name,"Ulutaş, A.","say ""hi""",,42');
+
+function field() {
+    if (!hmx.isChar('"')) return hmx.readUntil(',');
+    let value = hmx.readBetween('"', '"');
+    // Another quote right after the closing one means "" (an escaped quote).
+    while (hmx.isChar('"')) value += '"' + hmx.readBetween('"', '"');
+    return value;
+}
+
+const fields = [field()];
+while (hmx.include(',', true)) fields.push(field());
+
+assert.deepStrictEqual(fields, ['name', 'Ulutaş, A.', 'say "hi"', '', '42']);
 ```
 
-## .getChar()
-- Get one character from cursor
-- returning `string` is length 1
-```javascript
-let hmx = new Hemex();
-hmx.setText(`Abc`);
-hmx.getChar();  // return the 'A'
-hmx.nextChar();
-hmx.getChar();  // return the 'b'
-```
+### Tokens of an arithmetic expression
 
-## .isChar(char)
-- `char` : string - Check if given character and current position character are equal
-- returning `boolean`
-```javascript
-let hmx = new Hemex();
-hmx.setText(`Abc`);
-hmx.isChar('A');  // return true
-hmx.isChar('b');  // return false
-```
+```js
+const assert = require('node:assert');
+const Hemex = require('@saqut/hemex');
 
-## .isEnd()
-- Checking end of line and returning
-- returning `boolean`
-```javascript
-let hmx = new Hemex();
-hmx.setText(`Abc`);
-hmx.isEnd();    // return false
-hmx.nextChar();
-hmx.nextChar();
-hmx.nextChar();
-hmx.isEnd();    // return true
-```
+const hmx = new Hemex();
+hmx.setText('fiyat * (1 + 0.20)');
 
-## .nextChar()
-- Moves the cursor to the next character
-- No return data
-```javascript
-let hmx = new Hemex();
-hmx.setText(`Abc`);
-hmx.getChar();  // return A
-hmx.getOffset();  // return 0
-
-hmx.nextChar(); // next char
-hmx.getChar();  // return b
-hmx.getOffset();  // return 1
-
-hmx.nextChar(); // next char
-hmx.getChar();  // return c
-hmx.getOffset();  // return 2
-```
-
-## .toChar(num)
-- `num` : Number - Moves the cursor to the given number of characters
-- No return data
-```javascript
-let hmx = new Hemex();
-hmx.setText(`Abc`);
-hmx.getChar();  // return A
-
-hmx.toChar(2); // go to 2 char next (Append current position)
-
-hmx.nextChar(); // next char
-hmx.getChar();  // return c
-hmx.getOffset();  // return 2
-```
-
-## .getLine()
-- `num` : Number - Get chars from current position until new line char
-- returning `string`
-```javascript
-let hmx = new Hemex();
-hmx.setText(`Abc\ndef`);
-hmx.getLine();  // return 'Abc'
-```
-
-## .readWhileFunc(func)
-- `func` : function - Read all data until the function returns false
-- returning `string`
-```javascript
-let hmx = new Hemex();
-hmx.setText(`example@domain.com.tr`);
-let name = hmx.readWhileFunc(function(){    // read all until finded '@' char
-    return !hmx.include('@',true);
-});
-let domain = hmx.readWhileFunc(e => true);    // read all everywhere
-// name is 'abdussamedulutas'
-// name is 'domain.com.tr'
-```
-
-## .each(func)
-- `func` : function - Read all data until the function returns false
-- increment cursor every loop step
-- returning `string`
-```javascript
-let hmx = new Hemex();
-hmx.setText(`AA25BB88ET7700.XZ0003`);
-
-let chars = [], numbers = [];
-hmx.each(function(){
-
-    if(hmx.isLetter()){
-        let data = hmx.readWhileFunc(hmx.isLetter.bind(hmx));
-        chars.push(data);
-    }
-
-    if(hmx.isNumber()){
-        let data = hmx.readWhileFunc(hmx.isNumber.bind(hmx));
-        numbers.push(data);
-    };
-
-    return true;
-});
-// chars is ["AA","B","T","XZ"]
-// numbers is ["25","88","7700","0003"]
-```
-
-## .while(func)
-- `func` : function - Read all data until the function returns false
-- Some as each but doesnt increment cursor every loop step
-- returning `string`
-```javascript
-let hmx = new Hemex();
-hmx.setText(`24,55,17,63,56,71.`);
-let numbers = [];
-hmx.while(function(){
-    let data = hmx.readWhileFunc(hmx.isNumber.bind(hmx));
-    numbers.push(data);
-    if(hmx.isChar(','))
-    {
-        hmx.nextChar();
-        return true; // Continue next event loop
-    }else if(hmx.isChar('.')){
-        hmx.nextChar();
-        return true; // break loop
-    }
-});
-// chars is [24,55,17,63,56,71]
-```
-
-## .isNumber()
-- Check char is number from current position
-- returning `bool`
-```javascript
-let hmx = new Hemex();
-hmx.setText(`1E`); 
-hmx.isNumber(); // '1' char type is number
-hmx.nextChar(); // next char
-hmx.isNumber(); // 'E' char type is number
-```
-
-## .readNumbers()
-- returns all number characters from the current position, stops when it finds a different character
-- returning `string`
-
-some as `readWhileFunc`
-```javascript
-hmx.readWhileFunc(hmx.isNumber.bind(this),false)
-```
-
-## .isBigLetter()
-- Check current character is big letter
-- The opposite of `isBigLetter` may not be `isSmallLetter`.
-- returning `bool`
-```javascript
-let hmx = new Hemex();
-hmx.setText(`Ab`); 
-hmx.isBigLetter(); // returns true
-hmx.nextChar(); // next char
-hmx.isBigLetter();  // returns false
-```
-## .isSmallLetter()
-- Controlling for current char is small letter
-- The opposite of `isSmallLetter` may not be `isBigLetter`.
-- returning `bool`
-```javascript
-let hmx = new Hemex();
-hmx.setText(`Ab`); 
-hmx.isBigLetter(); // returns false
-hmx.nextChar(); // next char
-hmx.isBigLetter();  // returns true
-```
-
-## .readNumbers()
-- returns all letter characters from the current position, stops when it finds a different character
-- returning `string`
-
-some as `readWhileFunc`
-```javascript
-hmx.readWhileFunc(hmx.isLetter.bind(this),false)
-```
-
-## .isWhiteSpace()
-- Controlling for current char is white space char
-- returning `bool`
-```javascript
-let hmx = new Hemex();
-hmx.setText(`Male Female`);
-hmx.include("Female",true);  // returns false
-hmx.include("Male",true);  // returns false
-if(hmx.isWhiteSpace()){ // if current char is whitespace char
-    hmx.readWhileFunc(hmx.isWhiteSpace.bind(hmx),false)    //skip to next
-};
-hmx.include("Female",true);  // returns true
-```
-
-## .readWhiteSpace()
-- returns all white space characters from the current position, stops when it finds a different character
-- returning `string`
-
-some as `readWhileFunc`
-```javascript
-hmx.readWhileFunc(hmx.isWhiteSpace.bind(this),false)
-```
-
-## .include(param)
-- `param` : string - Checks from current position the existence of the specified word
-- returning `bool`
-```javascript
-let hmx = new Hemex();
-hmx.setText("Male Female");
-hmx.include(`Male`);    // is true
-hmx.include(`Female`);    // is false
-```
-## .includes(arrayParam)
-- `param` : array of string - Checks from current position the existence of the specified anywords
-- returning `string` - founded word
-```javascript
-let hmx = new Hemex();
-hmx.setText("<input>");
-let finded = hmx.includes([
-    '<input>',
-    '<textarea>',
-    '<div>',
-    '<span>'
+const tokens = hmx.tokenize([
+    { type: 'space', match: /\s+/, skip: true },
+    { type: 'number', match: /\d+(\.\d+)?/ },
+    { type: 'name', match: h => h.readIdentifier() },
+    { type: 'operator', match: /[-+*/]/ },
+    { type: 'paren', match: /[()]/ },
 ]);
-// finded '<input>'
-```
-## .readNumber()
-- Checks from current position the existence of formatted number
-- returning `string` - founded word
 
-Resolving this formats
-
-```javascript
-0, 1.5, +1.755, 0x8E, 0b48, 064.770, 1e+4, -1746.32e-20
+assert.deepStrictEqual(tokens.map(t => t.value), ['fiyat', '*', '(', '1', '+', '0.20', ')']);
+assert.deepStrictEqual(tokens[3], { type: 'number', value: '1', line: 1, column: 10 });
 ```
 
-------
-# Mapping positions
+### Trying and going back
 
-hemex nests all positions in layers
+```js
+const assert = require('node:assert');
+const Hemex = require('@saqut/hemex');
 
+const hmx = new Hemex();
+hmx.setText('10px');
 
-# Layering Methods
-## .beginPosition()
-- Create new position layer from last position
-```javascript
-let hmx = new Hemex();
-hmx.setText(...)
-hmx.nextChar(); // current position 1 | Layer 1
-hmx.nextChar(); // current position 2 | 
-
+// By hand: save the cursor, try, then accept or reject.
 hmx.beginPosition();
-hmx.nextChar(); // current position 3 | 
-hmx.nextChar(); // current position 4 | Layer 2
-hmx.nextChar(); // current position 5 | 
-hmx.rejectPosition();   // --> commit to parent layer
+hmx.readNumber();
+if (hmx.include('%', true)) hmx.acceptPosition();
+else hmx.rejectPosition();
+assert.strictEqual(hmx.getOffset(), 0);
 
-hmx.getOffset() // current position 2 | Executed Layer 1
+// attempt() does the same: false or a thrown error goes back.
+const percent = hmx.attempt(() => {
+    const number = hmx.readNumber();
+    hmx.expect('%');
+    return number;
+});
+assert.strictEqual(percent, false);
+assert.strictEqual(hmx.getOffset(), 0);
+
+assert.deepStrictEqual(hmx.readNumber(), ['10', 10]);
+assert.strictEqual(hmx.readIdentifier(), 'px');
 ```
 
-## .acceptPosition()
-- Go back previous layer
-- Copy position of current layer to previous layer and delete current layer
-```javascript
-let hmx = new Hemex();
-hmx.setText(...)
-hmx.nextChar(); // current position 1 | Layer 1
-hmx.nextChar(); // current position 2 | 
+## API
 
-hmx.beginPosition();
-hmx.nextChar(); // current position 3 | 
-hmx.nextChar(); // current position 4 | Layer 2
-hmx.nextChar(); // current position 5 | 
-hmx.acceptPosition();   // --> commit to parent layer
+Read methods return `false` when there is nothing to read, and the cursor does not move. An empty string is a successful result, so compare with `!== false`.
 
-hmx.getOffset() // current position 5 | Executed Layer 1
-```
-## .positionRange()
-- Returns the coords between current position and the previous position.
-- `[int ParentLayerPosition,int CurrentLayerPosition]`
-- returning `[number,number]`
-```javascript
-let hmx = new Hemex();
-hmx.setText(...)
-hmx.nextChar(); // current position 1 | Layer 1
-hmx.nextChar(); // current position 2 | 
+### Text and cursor
 
-hmx.beginPosition();
-hmx.nextChar(); // current position 3 | 
-hmx.nextChar(); // current position 4 | Layer 2
-hmx.nextChar(); // current position 5 | 
-hmx.positionRange(); // return the [2,5]
-```
-## .getPositionRange()
-- Returns the text between current position and the previous position.
-- returning `string`
-```javascript
-let hmx = new Hemex();
-hmx.setText('ABCDEFGH')
-hmx.getChar(); // current char is A | Layer 1
-hmx.nextChar(); // current char is B | 
+| Method | Description |
+| --- | --- |
+| `setText(text)`, `getText()` | Set the text (resets all positions), get it |
+| `getOffset()`, `setOffset(n)` | Cursor of the current layer |
+| `getLocation()` | `{ line, column, offset }`; line and column start at 1 |
+| `nextChar()`, `toChar(n)` | Move forward by 1 or by `n` |
+| `isEnd()` | `true` when the cursor is at the end |
+| `getChar(n?)`, `isChar(c)` | Character at the cursor (or `n` after it), compare it |
+| `peek(n = 1)`, `dump(n)` | The next `n` characters, without moving |
 
-hmx.beginPosition();
-hmx.nextChar(); // current char is C | 
-hmx.nextChar(); // current char is D | Layer 2
-hmx.nextChar(); // current char is E | 
-hmx.getPositionRange(); // return 'CDE'
-```
-## .rejectPosition()
-- Ignore current position and delete layer, Go back previous layer
-```javascript
-let hmx = new Hemex();
-hmx.setText('ABCDEFGH')
-hmx.getChar(); // current char is A | Layer 1
-hmx.nextChar(); // current char is B | 
+### Positions
 
-hmx.beginPosition();
-hmx.nextChar(); // current char is C | 
-hmx.nextChar(); // current char is D | Layer 2
-hmx.nextChar(); // current char is E | 
-hmx.rejectPosition(); // rollback layer to previus layer
+| Method | Description |
+| --- | --- |
+| `beginPosition()` | Open a layer at the cursor |
+| `acceptPosition()` | Close the layer and keep its cursor |
+| `rejectPosition()` | Close the layer and go back |
+| `positionRange()` | `[parent cursor, current cursor]` |
+| `getPositionRange()` | The text in that range |
 
-hmx.getChar(); // current char is B
+### Matching
+
+| Method | Description |
+| --- | --- |
+| `lookAhead(text)` | Is `text` next? Does not move |
+| `include(text, move?)` | Like `lookAhead`, moves past it when `move` is true |
+| `includes(words, move?)` | The words that are next, or `false`; moves past the longest |
+| `expect(text)` | Move past `text`, or throw `error(...)` |
+
+### Reading
+
+| Method | Description |
+| --- | --- |
+| `readWhile(fn)`, `of(fn)` | Read while `fn()` is true |
+| `readUntil(text \| fn)` | Read up to `text` or until `fn()` is true; to the end if neither happens |
+| `getLine()` | The rest of the line; moves past `\n` or `\r\n` |
+| `readBetween(open, close)` | Content between a pair, counting nested pairs. It does not know about strings or comments inside |
+| `readString()` | Single or double quoted string with escapes (`\n`, `\xHH`, `\uHHHH`, `\u{...}`), decoded |
+| `readIdentifier()` | Unicode letters, digits, `_`, `$`; does not start with a digit |
+| `readRegex(regex)` | Match of `regex` starting exactly at the cursor |
+| `readNumber()` | `[source text, base]` for `12`, `-5`, `.5`, `1e+5`, `07`, `0xE7`, `0b10`. Throws on a second dot (`1.2.3`) |
+| `readNumbers()`, `readLetters()`, `readWhiteSpace()` | Runs of ASCII digits, ASCII letters, white space |
+| `skipWhiteSpace()` | Skip white space, return how many characters |
+
+`isNumber()`, `isLetter()`, `isBigLetter()`, `isSmallLetter()` (ASCII) and `isWhiteSpace()` test the character at the cursor. `Hemex.WhiteSpace` lists the character codes counted as white space.
+
+### Combining
+
+Functions receive the `Hemex` object as their argument.
+
+| Method | Description |
+| --- | --- |
+| `attempt(fn)` | Run `fn`; if it returns `false` or throws, go back and return `false` |
+| `oneOf(...fns)` | Result of the first one that succeeds, or `false` |
+| `many(fn)` | Array of results while `fn` succeeds and moves |
+| `separatedBy(item, separator)` | Array of items; a trailing separator is not read |
+| `tokenize(rules)` | Array of `{ type, value, line, column }` from the cursor to the end. Rules `{ type, match, skip? }` are tried in order; `match` is a string, a RegExp or a function. Throws if none matches |
+
+`attempt`, `oneOf`, `many`, `separatedBy` and `tokenize` treat **every** thrown error as a failed match, including mistakes in your own code, unless `commit()` was called.
+
+### Errors
+
+| Method | Description |
+| --- | --- |
+| `commit()` | No going back: if the current `attempt` (or `oneOf`, `many`, `separatedBy`, `tokenize` rule, `give`) fails from here on, the error is thrown through all of them, with `fatal: true` |
+| `error(message)` | An `Error` with `line`, `column`, `offset`, and the line with a `^` under the cursor in its message |
+| `throw(message)` | Throw `error(message)` |
+
+Call `commit()` once you know which construct you are reading, for example right after `{`. A missing `:` is then reported where it is:
+
+```text
+Expected ":" at line 1, column 13
+  [1, 2, {"a" 3}]
+              ^
 ```
-## .getOffset()
-- Get current position from current layer
-- Returning `number`
-```javascript
-let hmx = new Hemex();
-hmx.setText('ABCDEFGH')
-hmx.getChar(); // current char is A | Layer 1
-hmx.nextChar(); // current char is B | 
-hmx.getOffset(); // returns 1
-```
-## .setOffset(num)
-- `num` - Number : Set current position from current layer
-```javascript
-let hmx = new Hemex();
-hmx.setText('ABCDEFGH')
-hmx.getChar(); // current char is A | Layer 1
-hmx.setOffset(6); // go to the next to 6 char
-hmx.getChar(); // returns 'G'
-```
+
+### Loops and named syntax
+
+| Method | Description |
+| --- | --- |
+| `each(fn)` | Call `fn` for every character until it returns a falsy value |
+| `while(fn)` | Like `each`, but `fn` moves the cursor |
+| `syntax(name, fn)` | Register `fn(hmx, result, ...args)` |
+| `give(name, ...args)` | Run it in a layer (truthy return keeps the cursor) and return what was passed to `result` |
+
+---
+
+The saQut language's first lexer grew out of this library.
